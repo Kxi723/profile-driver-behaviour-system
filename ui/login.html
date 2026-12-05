@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<title>Log in or sign up · nilai</title>
+<meta name="description" content="Log in or create a nilai account to record a trip or open your driving style report.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%23111214'/%3E%3Cpath d='M28 116 A72 72 0 0 1 172 116' fill='none' stroke='%23F28C28' stroke-width='16'/%3E%3Cpath d='M66 188 V116 A34 34 0 0 1 134 116 V188' fill='none' stroke='%23E7E5E0' stroke-width='34'/%3E%3Ccircle cx='100' cy='116' r='12' fill='%23F28C28'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 字体与首页相同：Manrope 标题与内文；Nunito 只给 nilai 字标 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Nunito:ital,wght@0,900;1,900&display=swap">
+<style>
+/* 登入页。视觉沿用首页：深色底、暖白字、橘色只给主要动作，卡片与按钮的圆角、间距都一样。
+   只有英文，没有语言切换 */
+:root{
+  --ink:#111214; --orange:#F28C28;
+  --text-d:#F2F1EE; --muted-d:#A3A7AF; --line-d:rgba(255,255,255,.09);
+  --r-l:24px; --r-m:14px; --head:60px;
+  --font:'Manrope',system-ui,sans-serif;
+  --tone-calm:#646970; --tone-vig:#E7E5E0; --tone-exp:var(--orange);
+}
+*{box-sizing:border-box}
+html{background:var(--ink);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:var(--text-d);font-family:var(--font);line-height:1.55;-webkit-tap-highlight-color:transparent}
+p,h1{margin:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+.wrap{width:100%;max-width:640px;margin:0 auto;padding:0 24px}
+.wordmark{font-family:'Nunito',var(--font);font-weight:900;letter-spacing:-.02em;line-height:1}
+.wordmark i{font-style:italic;color:var(--orange)}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* ---------- header：与首页同一条 ---------- */
+header{border-bottom:1px solid rgba(255,255,255,.08);background:rgba(40,42,48,.42)}
+header .wrap{height:var(--head);display:flex;align-items:center;justify-content:space-between}
+.brand{min-height:44px;display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none}
+.brand .wordmark{font-size:24px}
+.home{min-height:44px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--muted-d);text-decoration:none;transition:color .2s,gap .2s}
+.home:hover{color:#fff;gap:9px}
+
+/* ---------- 内容 ---------- */
+main{flex:1;display:flex;align-items:center}
+main .wrap{display:flex;flex-direction:column;gap:28px;padding-top:40px;padding-bottom:48px}
+.copy{display:flex;flex-direction:column;gap:14px}
+h1{font-size:clamp(40px,11vw,60px);line-height:1;font-weight:700;letter-spacing:-.045em}
+h1 em{font-style:normal;color:var(--orange)}
+.lead{font-size:17px;line-height:1.6;color:var(--muted-d);max-width:34ch}
+/* 左栏的格子带：与首页的样本档案同一套语言，一格是一分钟。只在桌面版出现 */
+.motif{display:none}
+.mcell{fill:none;stroke:rgba(255,255,255,.22);stroke-width:1.1}
+.mcell.calm{stroke:none;fill:var(--tone-calm)} .mcell.vig{stroke:none;fill:var(--tone-vig)} .mcell.exp{stroke:none;fill:var(--tone-exp)}
+
+/* 表单卡片：与首页的卡片同款 */
+form{display:flex;flex-direction:column;gap:18px;padding:22px 20px 24px;border:1px solid var(--line-d);border-radius:var(--r-l);background:linear-gradient(180deg,rgba(32,34,38,.92),rgba(22,23,26,.92))}
+.field{display:flex;flex-direction:column;gap:8px}
+label{font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--muted-d)}
+input{height:52px;width:100%;padding:0 16px;border:1px solid #3A3D43;border-radius:var(--r-m);background:#0B0C0E;font-size:16px;color:var(--text-d);transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:#7A7F87}
+input:hover{border-color:#5A5E66}
+input:focus{border-color:var(--orange);outline:none;box-shadow:0 0 0 3px rgba(242,140,40,.22)}
+.btn{min-height:56px;border:0;border-radius:var(--r-m);background:var(--orange);color:var(--ink);font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s,background .2s,gap .2s}
+.btn:hover{background:#F59A3F;gap:14px}
+.btn:active{transform:scale(.97)}
+.msg{min-height:20px;text-align:center;font-size:14px;font-weight:600;color:var(--orange)}
+.msg:empty{display:none}
+.msg.ok{color:var(--text-d)}
+.btn[disabled]{opacity:.6;cursor:progress}
+/* 一个表单三个步骤：先输 email → 已有账户显示密码（登入），没有账户展开注册栏位 */
+.part{display:flex;flex-direction:column;gap:18px}
+.part[hidden]{display:none}
+.has-btn{position:relative}
+.has-btn input{padding-right:84px}
+.has-btn button{position:absolute;right:4px;top:4px;height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--orange);font-weight:700;font-size:14px;cursor:pointer}
+input[readonly]{color:var(--muted-d);border-color:#2A2D33;background:#141518}
+.notice{padding:12px 14px;border-radius:var(--r-m);background:rgba(242,140,40,.1);border:1px solid rgba(242,140,40,.28);font-size:14px;line-height:1.5;color:var(--text-d)}
+.notice b{color:var(--orange);font-weight:700}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--muted-d);cursor:pointer}
+.check input{flex-shrink:0;width:22px;height:22px;margin:1px 0 0;padding:0;accent-color:var(--orange);cursor:pointer}
+.check a,.terms-link{border:0;background:none;padding:0;color:var(--orange);font-weight:700;text-decoration:none;cursor:pointer;display:inline}
+.check a:hover,.terms-link:hover{text-decoration:underline;text-underline-offset:3px}
+/* 条款弹窗 */
+.modal-bg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-bg[hidden]{display:none}
+.modal{width:100%;max-width:560px;max-height:84svh;display:flex;flex-direction:column;border-radius:var(--r-l);background:#17181B;border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line-d)}
+.modal-head h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em;color:var(--text-d)}
+.modal-x{width:36px;height:36px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.04);color:var(--muted-d);font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.modal-x:hover{color:#fff;border-color:rgba(255,255,255,.28)}
+.modal-body{flex:1;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:16px;font-size:14px;line-height:1.65;color:var(--muted-d)}
+.modal-body::-webkit-scrollbar{width:6px}
+.modal-body::-webkit-scrollbar-track{background:rgba(255,255,255,.04)}
+.modal-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:999px}
+.modal-body h3{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--text-d)}
+.modal-body p{margin:0}
+.modal-body ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.modal-body b{color:var(--text-d)}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--line-d);display:flex;gap:10px;justify-content:flex-end}
+.modal-foot .btn{min-height:46px;padding:0 22px;font-size:15px;width:auto}
+
+@media (min-width:900px){
+  .wrap{max-width:1080px;padding:0 40px}
+  main .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:64px;align-items:center;padding-top:56px;padding-bottom:72px}
+  h1{font-size:clamp(52px,5.4vw,76px)}
+  .motif{display:block;width:100%;max-width:420px;height:auto;margin-top:18px}
+  form{padding:30px 28px 32px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="nilai home">
+      <img src="assets/logo.png" alt="" width="34" height="34">
+      <span class="wordmark">ni<i>lai</i></span>
+    </a>
+    <a class="home" href="./">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+      Back to home
+    </a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="copy">
+      <h1 id="title">Welcome to <em>nilai.</em></h1>
+      <p class="lead" id="sub">Enter your email to log in, or to create an account if you are new.</p>
+      <svg class="motif" id="motif" viewBox="0 0 352 62" aria-hidden="true"></svg>
+    </div>
+
+    <form id="auth" novalidate>
+      <!-- 第 1 步：email。进入第 2 步後变成唯读，旁边的 Change 可以退回来改 -->
+      <div class="field">
+        <label for="email">Email</label>
+        <div class="has-btn">
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+          <button type="button" id="change" hidden>Change</button>
+        </div>
+      </div>
+
+      <!-- 第 2 步之一：已有账户 → 登入 -->
+      <div class="part" id="loginPart" hidden>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="has-btn">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password">
+            <button type="button" class="reveal" data-for="password" aria-pressed="false">Show</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 2 步之二：没有账户 → 在同一个表单展开注册 -->
+      <div class="part" id="regPart" hidden>
+        <p class="notice"><b>No account for this email yet.</b><br>Create one below.</p>
+        <div class="field">
+          <label for="newPassword">Create a password</label>
+          <div class="has-btn">
+            <input id="newPassword" name="newPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+            <button type="button" class="reveal" data-for="newPassword" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <input id="confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Type it again">
+        </div>
+        <label class="check"><input type="checkbox" id="consent"> <span>I have read and agree to the <button type="button" class="terms-link" id="openTerms">Terms &amp; Conditions</button>.</span></label>
+      </div>
+
+      <button class="btn" type="submit" id="submit"><span id="submitText">Continue</span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#111214" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+      </button>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</main>
+
+<!-- Terms & Conditions 弹窗 -->
+<div class="modal-bg" id="termsModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+    <div class="modal-head">
+      <h2 id="termsTitle">Terms &amp; Conditions</h2>
+      <button type="button" class="modal-x" id="closeTerms" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <h3>1. Academic Research Purpose</h3>
+        <p><b>nilai</b> is a research prototype developed as a Final Year Project (FYP) at Asia Pacific University (APU). It is intended strictly for academic demonstration, system evaluation and personal self reflection on driving style. It does not constitute a commercial service, safety rating, insurance evaluation or employment assessment.</p>
+      </div>
+      <div>
+        <h3>2. Data Collected and How It Is Processed</h3>
+        <ul>
+          <li><b>Account details:</b> Only your email address and a cryptographically hashed password are stored. Plain text passwords are never saved.</li>
+          <li><b>Driving video:</b> Recorded through your front facing camera only after you explicitly start a trip. <b>No audio is ever recorded</b>, and no GPS location, vehicle speed or road facing footage is collected.</li>
+          <li><b>Cloud processing:</b> Uploaded videos are stored in private cloud storage (Cloudflare R2) and processed in isolated cloud containers (Modal) to extract facial landmarks, head pose and upper body movement cues to generate your driving style report and post trip fatigue signs.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>3. Safe Driving Responsibility</h3>
+        <ul>
+          <li>Always mount your phone, start and stop recording only when the vehicle is <b>completely parked</b>. Never operate the screen while driving.</li>
+          <li>Analysis runs offline after a trip is uploaded. <b>The system does not provide live drowsiness or distraction alerts.</b> You remain solely responsible for driving safely at all times.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>4. Understanding Your Report</h3>
+        <p>Driving style labels (Expressive, Vigilant, Calm and Reserved) and post trip fatigue signs (eye closures and yawns) are estimated by computer vision models. Results may be affected by lighting conditions such as night driving or camera angle and are provided for personal reference only, not as emotion analysis or a judgement of driving skill.</p>
+      </div>
+      <div>
+        <h3>5. Privacy and Data Deletion</h3>
+        <ul>
+          <li>Your videos, extracted features and reports are linked solely to your account and are never shared publicly or sold to third parties.</li>
+          <li>You may delete individual trips at any time, or permanently remove your entire account and all associated videos and reports from the Account menu.</li>
+          <li>Raw video recordings are removed after the research evaluation period in accordance with ethical guidelines.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>6. Your Consent</h3>
+        <p>By creating an account, you confirm that you are at least 18 years old, hold a valid driving licence, have read and understood these Terms &amp; Conditions and voluntarily agree to use this system.</p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" id="agreeTerms">Agree &amp; close</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('auth'), email = $('email'), change = $('change'), submit = $('submit'), submitText = $('submitText'), msg = $('msg');
+  var loginPart = $('loginPart'), regPart = $('regPart');
+  var step = 'email', busy = false;
+
+  /* ---------- 真实後端接口（cloud/worker.js） ---------- */
+  var qsApi = new URLSearchParams(location.search).get('api');
+  var API = (qsApi || (window.NILAI_CONFIG && window.NILAI_CONFIG.API_BASE) || '').replace(/\/+$/, '');
+
+  function apiPost(path, payload) {
+    return fetch(API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        data._status = res.status;
+        data._httpOk = res.ok;
+        return data;
+      });
+    });
+  }
+  function apiCheckEmail(addr) {
+    return apiPost('/api/auth/check', { email: addr }).then(function (d) {
+      if (!d._httpOk) throw new Error(d.error || 'Could not reach the server.');
+      return { exists: !!d.exists };
+    });
+  }
+  function apiLogin(addr, password) {
+    return apiPost('/api/auth/login', { email: addr, password: password }).then(function (d) {
+      return { ok: !!(d._httpOk && d.ok), token: d.token, user: d.user, error: d.error || 'Wrong password. Try again.' };
+    });
+  }
+  function apiRegister(addr, password) {
+    return apiPost('/api/auth/register', { email: addr, password: password }).then(function (d) {
+      return { ok: !!(d._httpOk && d.ok), token: d.token, user: d.user, error: d.error || 'Could not create the account. Try again.' };
+    });
+  }
+
+  /* ---------- 画面依步骤切换 ---------- */
+  var COPY = {
+    email:    { title: 'Hello. <em>nilai.</em>', sub: 'Enter your email to log in, or to create an account if you are new.', btn: 'Continue' },
+    login:    { title: 'Welcome back. <em>nilai.</em>', sub: 'Log in to record a trip or to see how your driving style is building up.', btn: 'Log in' },
+    register: { title: 'Join <em>nilai.</em>', sub: 'Create your account to record your first trip. Your first report requires a trip.', btn: 'Create account' }
+  };
+  function setStep(next) {
+    step = next;
+    var c = COPY[step];
+    $('title').innerHTML = c.title; $('sub').textContent = c.sub; submitText.textContent = c.btn;
+    email.readOnly = step !== 'email';
+    change.hidden = step === 'email';
+    loginPart.hidden = step !== 'login';
+    regPart.hidden = step !== 'register';
+    document.title = step === 'register' ? 'Sign up · nilai' : step === 'login' ? 'Log in · nilai' : 'Log in or sign up · nilai';
+    say('');
+    var first = step === 'login' ? $('password') : step === 'register' ? $('newPassword') : email;
+    first.focus();
+  }
+  function say(text, ok) { msg.textContent = text; msg.classList.toggle('ok', !!ok); }
+  function setBusy(on, label) {
+    busy = on; submit.disabled = on;
+    submitText.textContent = on ? label : COPY[step].btn;
+  }
+
+  function enterApp(user, token, isNew) {
+    var payload = JSON.stringify({ token: token, uid: user.uid, email: user.email, name: user.name, isNew: !!isNew });
+    try { localStorage.setItem('nilai.session', payload); } catch (e) {}
+    try { sessionStorage.setItem('nilai.session', payload); } catch (e) {}
+    location.href = 'app.html' + (qsApi ? '?api=' + encodeURIComponent(qsApi) : '');
+  }
+
+  // 若已有有效登入态直接进主画面
+  try {
+    var existing = JSON.parse(localStorage.getItem('nilai.session') || sessionStorage.getItem('nilai.session') || 'null');
+    if (existing && existing.token && existing.email) {
+      location.replace('app.html' + (qsApi ? '?api=' + encodeURIComponent(qsApi) : ''));
+      return;
+    }
+  } catch (e) {}
+
+  change.addEventListener('click', function () { setStep('email'); email.select(); });
+
+  // 显示 / 隐藏密码
+  document.querySelectorAll('.reveal').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var input = $(b.dataset.for), show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      if (b.dataset.for === 'newPassword') $('confirm').type = input.type;
+      b.textContent = show ? 'Hide' : 'Show';
+      b.setAttribute('aria-pressed', String(show));
+    });
+  });
+
+  /* ---------- 送出：依步骤做不同的事 ---------- */
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var addr = email.value.trim().toLowerCase();
+
+    if (step === 'email') {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { say('Enter a valid email address.'); email.focus(); return; }
+      email.value = addr;
+      setBusy(true, 'Checking…');
+      apiCheckEmail(addr).then(function (r) { setBusy(false); setStep(r.exists ? 'login' : 'register'); })
+        .catch(function (err) { setBusy(false); say((err && err.message) || 'Could not reach the server. Try again.'); });
+      return;
+    }
+
+    if (step === 'login') {
+      var pw = $('password').value;
+      if (!pw) { say('Enter your password.'); $('password').focus(); return; }
+      setBusy(true, 'Logging in…');
+      apiLogin(addr, pw).then(function (r) {
+        setBusy(false);
+        if (r.ok && r.token && r.user) enterApp(r.user, r.token, false);
+        else { say(r.error); $('password').select(); }
+      }).catch(function () { setBusy(false); say('Could not reach the server. Try again.'); });
+      return;
+    }
+
+    // register
+    var np = $('newPassword').value, cf = $('confirm').value;
+    if (np.length < 8) { say('Use a password of at least 8 characters.'); $('newPassword').focus(); return; }
+    if (np !== cf) { say('The two passwords do not match.'); $('confirm').focus(); return; }
+    if (!$('consent').checked) { say('Please confirm that you agree to the terms.'); $('consent').focus(); return; }
+    setBusy(true, 'Creating account…');
+    apiRegister(addr, np).then(function (r) {
+      setBusy(false);
+      if (r.ok && r.token && r.user) enterApp(r.user, r.token, true);
+      else say(r.error);
+    }).catch(function () { setBusy(false); say('Could not reach the server. Try again.'); });
+  });
+
+  // Terms & Conditions 弹窗控制
+  var termsModal = $('termsModal');
+  function hideTerms() { termsModal.hidden = true; document.body.style.overflow = ''; }
+  $('openTerms').addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    termsModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('closeTerms').focus();
+  });
+  $('closeTerms').addEventListener('click', hideTerms);
+  $('agreeTerms').addEventListener('click', function () { $('consent').checked = true; hideTerms(); });
+  termsModal.addEventListener('click', function (e) { if (e.target === termsModal) hideTerms(); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && !termsModal.hidden) hideTerms(); });
+
+  // 左栏的格子带：第一行是一趟已经录好的行程（三种风格的色调），後两行是还没录的空格
+  var motif = document.getElementById('motif'), NS = 'http://www.w3.org/2000/svg';
+  var first = 'ccccvvcccceecccccvvvcccccc';   // c = calm, v = vigilant, e = expressive
+  var names = { c: 'calm', v: 'vig', e: 'exp' }, fade = [1, .6, .3];
+  for (var r = 0; r < 3; r++) {
+    for (var c = 0; c < 26; c++) {
+      var cell = document.createElementNS(NS, 'rect');
+      cell.setAttribute('x', (2 + c * 13.4).toFixed(1)); cell.setAttribute('y', r * 23);
+      cell.setAttribute('width', 10.4); cell.setAttribute('height', 15); cell.setAttribute('rx', 3);
+      cell.setAttribute('class', 'mcell' + (r === 0 ? ' ' + names[first.charAt(c)] : ''));
+      if (r > 0) cell.style.opacity = fade[r];
+      motif.appendChild(cell);
+    }
+  }
+
+})();
+</script>
+</body>
+</html>

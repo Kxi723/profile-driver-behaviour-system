@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<title>nilai · Driver Behaviour Profiling System</title>
+<meta name="description" content="nilai profiles your driving style using computer vision. Final Year Project, Jason Lai Kwang Xi.">
+<meta property="og:title" content="nilai · See your own driving style.">
+<meta property="og:description" content="Computer-vision driver behaviour profiling system. Final Year Project, Kxi.">
+<meta property="og:url" content="https://fyp.itskxi.com/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%23111214'/%3E%3Cpath d='M28 116 A72 72 0 0 1 172 116' fill='none' stroke='%23F28C28' stroke-width='16'/%3E%3Cpath d='M66 188 V116 A34 34 0 0 1 134 116 V188' fill='none' stroke='%23E7E5E0' stroke-width='34'/%3E%3Ccircle cx='100' cy='116' r='12' fill='%23F28C28'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Nunito:ital,wght@0,900;1,900&family=Noto+Sans+SC:wght@700&display=swap">
+<style>
+:root{
+  --ink:#111214; --paper:#F4F1EB; --orange:#F28C28; --orange-text:#9E4A0A;
+  --text-d:#F2F1EE; --muted-d:#A3A7AF; --line-d:rgba(255,255,255,.09);
+  --muted-l:#4A4F57;
+  --r-l:24px; --r-m:14px; --head:60px;
+  --font:'Manrope',system-ui,sans-serif;
+  --tone-calm:#646970; --tone-vig:#E7E5E0; --tone-exp:var(--orange);
+}
+*{box-sizing:border-box}
+html{background:var(--ink);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font-family:var(--font);line-height:1.55;-webkit-tap-highlight-color:transparent}
+main{overflow-x:clip}
+p,h1,h2,ul{margin:0}
+ul{padding:0;list-style:none}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 24px}
+.on-dark{color:var(--text-d)}
+.wordmark{font-family:'Nunito',var(--font);font-weight:900;letter-spacing:-.02em;line-height:1}
+.wordmark i{font-style:italic;color:var(--orange)}
+.key{color:var(--orange)}
+.on-light .key{color:var(--orange-text)}
+h2{font-size:clamp(32px,8.8vw,46px);line-height:1.08;font-weight:700;letter-spacing:-.035em}
+.lead{font-size:17px;line-height:1.6;color:var(--muted-d)}
+.t{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.b{font-size:15px;line-height:1.55;color:var(--muted-d)}
+.btn{min-height:56px;border-radius:var(--r-m);background:var(--orange);color:var(--ink);font-size:17px;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s,background .2s,gap .2s}
+.btn:hover{background:#F59A3F;gap:14px}
+.btn:active{transform:scale(.97)}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.on-light a:focus-visible,.on-light button:focus-visible,.end a:focus-visible{outline-color:var(--ink)}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:20;background:rgba(40,42,48,.42);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.08);transition:background .3s,border-color .3s}
+header .wrap{height:var(--head);display:flex;align-items:center;justify-content:space-between}
+header::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:100%;background:var(--orange);transform-origin:0 50%;transform:scaleX(var(--progress,0))}
+.brand{min-height:44px;display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;transition:color .3s}
+.brand .wordmark{font-size:24px}
+.head-cta{min-height:44px;padding:0 18px;border-radius:999px;background:var(--orange);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:6px}
+.js .head-cta{opacity:0;visibility:hidden;transform:translateY(-6px);pointer-events:none;transition:opacity .3s,transform .3s,visibility 0s .3s}
+.js header.cta-on .head-cta{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .3s,transform .3s}
+header.on-light{background:rgba(255,255,255,.62);border-bottom-color:rgba(17,18,20,.07)}
+header.on-light .brand{color:var(--ink)}
+
+/* ---------- 上半部深色区：星空 canvas ---------- */
+.top-zone{position:relative;background:var(--ink)}
+.top-zone > canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top-zone > section{position:relative;z-index:1}
+
+/* 首屏 */
+.hero .wrap{display:flex;flex-direction:column;gap:18px;padding-top:clamp(40px,7svh,72px);padding-bottom:64px}
+.hero-copy{display:flex;flex-direction:column;gap:18px}
+.hero h1{font-size:clamp(44px,12.4vw,72px);line-height:1.08;font-weight:700;letter-spacing:-.045em}
+.hero h1 em{font-style:normal;color:var(--orange)}
+.hero .btn{margin-top:6px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;font-weight:500;color:var(--muted-d)}
+.facts li{display:flex;align-items:center;gap:8px}
+.facts li::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--orange)}
+/* 首屏样本档案：四趟行程排成四行，每一格是一分钟，颜色是那一分钟的驾驶风格，
+   下面的比例条把所有格子汇总成结论。这就是系统实际的做法（切窗口、逐个判定、跨趟聚合），
+   三种风格是并列的类别，所以不用仪表那种「由低到高」的刻度。
+   不需要点击：它会自己播放，格子一分钟一分钟亮起来，比例条与结论跟着即时更新，
+   四趟播完停几秒，再换下一位示意司机。滑鼠移到格子上会暂停并显示那一分钟的读数 */
+.strips{display:flex;flex-direction:column;gap:14px;width:100%;margin-top:20px;padding:10px 18px 20px;border:1px solid var(--line-d);border-radius:var(--r-l);background:linear-gradient(180deg,rgba(32,34,38,.92),rgba(22,23,26,.92));color:var(--text-d)}
+.strips-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px;font-size:11.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;color:var(--muted-d);font-variant-numeric:tabular-nums}
+#stripsSvg{display:block;width:100%;height:auto}
+#stripsSvg text{font:600 9px var(--font);letter-spacing:.1em;fill:#7A7F87}
+.cell{fill:rgba(255,255,255,.07);transition:fill .3s}
+.cell.calm{fill:var(--tone-calm)} .cell.vig{fill:var(--tone-vig)} .cell.exp{fill:var(--tone-exp)}
+.cell.now{stroke:#fff;stroke-width:1.3}   /* 正在分析的那一分钟 */
+.mix{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.07)}
+.mix i{display:block;height:100%;flex:0 1 0;transition:flex-grow .35s ease-out}
+.mix .calm{background:var(--tone-calm)} .mix .vig{background:var(--tone-vig)} .mix .exp{background:var(--tone-exp)}
+/* 图例固定三栏，名称在上、百分比在下。数字一直在变，栏宽固定才不会让版面跳动 */
+.mix-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;font-weight:500;color:var(--muted-d)}
+.mix-legend span{display:flex;flex-direction:column;gap:1px}
+.mix-legend i{font-style:normal;display:flex;align-items:center;gap:6px}
+.mix-legend i::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c)}
+.mix-legend b{font-size:18px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#8B9099;transition:color .3s}
+.mix-legend span.on b{color:#fff}
+.strips-read{display:flex;flex-direction:column;gap:3px;padding-top:14px;border-top:1px solid var(--line-d)}
+.strips-style{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.1;transition:opacity .2s,color .3s}
+.strips-style.wait{color:var(--muted-d)}
+.strips-hint{font-size:13px;color:var(--muted-d);font-variant-numeric:tabular-nums}
+/* 首屏进场：只在载入时播一次 */
+.js .enter{opacity:0;transform:translateY(18px);animation:enter .9s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes enter{to{opacity:1;transform:none}}
+
+/* What is nilai：三张卡，各带一个小数据图 */
+.what{padding:64px 0 48px}
+.what .wrap{display:flex;flex-direction:column;gap:16px}
+.cards{display:grid;gap:16px;margin-top:16px}
+.card{background:linear-gradient(180deg,rgba(32,34,38,.92),rgba(22,23,26,.92));border:1px solid var(--line-d);border-radius:var(--r-l);padding:14px 14px 22px;display:flex;flex-direction:column;gap:6px;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.16)}
+.card .t,.card .b{padding:0 6px}
+.viz{display:block;width:100%;height:auto;border-radius:var(--r-m);background:#0B0C0E;margin-bottom:12px}
+.viz text{font:600 9px var(--font);letter-spacing:.12em;fill:#7A7F87}
+.viz .val{font-size:10px;letter-spacing:0;fill:#E7E5E0}
+.scanx{opacity:0}
+.card.live .scanx{animation:scanx 3.2s cubic-bezier(.45,0,.55,1) 3}
+@keyframes scanx{0%{transform:translateX(0);opacity:0}8%,92%{opacity:1}100%{transform:translateX(276px);opacity:0}}
+.bar{transform-box:fill-box;transform-origin:50% 100%}
+.js .card .bar{transform:scaleY(0);transition:transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i) * 45ms)}
+.js .card.live .bar{transform:none}
+.js .card .avg{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.3s ease .5s}
+.js .card.live .avg{stroke-dashoffset:0}
+.fill{transform-box:fill-box;transform-origin:0 50%}
+.js .card .fill{transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:calc(.15s + var(--i) * 120ms)}
+.js .card.live .fill{transform:none}
+
+/* Why nilai：大字 + 两种读法 */
+.why{padding:64px 0 112px}
+.why .wrap{display:flex;flex-direction:column;gap:16px}
+.name-card{display:flex;flex-direction:column;gap:20px;margin-top:12px}
+.toggle{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;max-width:320px;background:rgba(255,255,255,.07);border-radius:999px}
+.toggle button{min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--muted-d);font-weight:600;font-size:15px;cursor:pointer;transition:background .25s,color .25s}
+.toggle button[aria-pressed="true"]{background:var(--text-d);color:var(--ink)}
+.word{position:relative;display:flex;justify-content:center;font-family:'Nunito',var(--font);font-size:clamp(104px,31vw,176px);font-weight:900;letter-spacing:-.03em;line-height:1;padding:4px 0 68px}
+.syl{position:relative;padding:0 3px}
+.syl.b{font-style:italic;color:var(--orange);font-size:inherit;line-height:inherit}
+.syl::after,.word::after{content:"";position:absolute;height:12px;border:2px solid rgba(242,241,238,.5);border-top:0;border-radius:0 0 8px 8px;transform:scaleX(0);transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s;opacity:0}
+.syl::after{left:8px;right:8px;top:calc(100% + 2px)}
+.lab{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:var(--font),'Noto Sans SC',sans-serif;font-size:15px;font-weight:700;letter-spacing:0;line-height:1.3;text-align:center;font-style:normal;color:var(--text-d);opacity:0;transition:opacity .35s .1s}
+.syl .lab{top:calc(100% + 20px)}
+.lab small{display:block;font-size:12px;font-weight:500;color:var(--muted-d)}
+.word::after{left:10%;right:10%;top:calc(100% - 62px)}
+.word > .lab{top:calc(100% - 44px)}
+.name-card[data-mode="zh"] .syl::after{transform:none;opacity:1}
+.name-card[data-mode="zh"] .syl .lab{opacity:1}
+.name-card[data-mode="ms"] .word::after{transform:none;opacity:1}
+.name-card[data-mode="ms"] .word > .lab{opacity:1}
+.meaning{min-height:104px}
+.meaning p{font-size:17px;line-height:1.6;color:#D9DBDF}
+.meaning strong{color:var(--text-d);font-weight:700}
+.together{padding-top:18px;border-top:1px solid var(--line-d);font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.35;color:var(--text-d)}
+
+/* ---------- How to use（暖白） ---------- */
+.how{background:var(--paper)}
+.how-head{display:flex;flex-direction:column;gap:8px;padding:32px 24px 8px;max-width:640px;width:100%;margin:0 auto}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-l)}
+.how-track{position:relative;height:calc(3 * 60svh + 100svh - var(--head))}
+.how-sticky{position:sticky;top:var(--head);height:calc(100svh - var(--head));max-width:640px;margin:0 auto;display:flex;flex-direction:column}
+.how-grid{flex:1;min-height:0;padding:0 24px 24px;display:grid;grid-template-columns:54% 1fr;gap:16px;align-items:center}
+.rig{display:flex;flex-direction:column;align-items:center}
+.phone-wrap{position:relative;width:min(calc(100% - 36px),calc((100svh - var(--head) - 220px) * 9 / 18.5))}
+.phone{position:relative;width:100%;aspect-ratio:9/18.5;border-radius:26px;border:6px solid #1E2024;background:#050506;overflow:hidden;box-shadow:0 30px 60px -20px rgba(17,18,20,.35);z-index:2}
+.phone::before{content:"";position:absolute;top:8px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#16181b;box-shadow:inset 0 0 0 2px #2b2e33;z-index:3}
+.clamp{position:absolute;top:34%;height:26%;width:13px;border-radius:6px;background:#2A2D33;z-index:3;transition:opacity .4s}
+.clamp.l{left:-12px} .clamp.r{right:-12px}
+.clamp::after{content:"";position:absolute;top:28%;bottom:28%;width:3px;border-radius:2px;background:#4A4E55}
+.clamp.l::after{left:2px} .clamp.r::after{right:2px}
+.cradle{position:relative;z-index:3;width:calc(min(calc(100% - 36px),calc((100svh - var(--head) - 220px) * 9 / 18.5)) * .62);height:7px;margin-top:-4px;background:#2A2D33;border-radius:0 0 7px 7px;transition:opacity .4s}
+.cradle::before,.cradle::after{content:"";position:absolute;bottom:3px;width:5px;height:9px;border-radius:3px;background:#2A2D33}
+.cradle::before{left:0} .cradle::after{right:0}
+.rig:not(.holder) .clamp,.rig:not(.holder) .cradle{opacity:0}
+.rig.pre .phone{transform:translateY(-6%)}
+.rig.pre .clamp.l{transform:translateX(-12px)} .rig.pre .clamp.r{transform:translateX(12px)}
+.rig.pre.play .phone{animation:settle 1.6s cubic-bezier(.25,.6,.3,1) forwards}
+.rig.pre.play .clamp.l{animation:lockL 2.2s ease forwards}
+.rig.pre.play .clamp.r{animation:lockR 2.2s ease forwards}
+@keyframes settle{from{transform:translateY(-6%)}to{transform:none}}
+@keyframes lockL{0%,70%{transform:translateX(-12px)}100%{transform:none}}
+@keyframes lockR{0%,70%{transform:translateX(12px)}100%{transform:none}}
+.scene{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scale(.94);transition:opacity .5s,transform .5s}
+.scene.on{opacity:1;transform:none}
+.wheel{transform-box:fill-box;transform-origin:center;animation:steer 3.2s ease-in-out 3}
+@keyframes steer{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(26deg)}}
+/* 第 2 步的扫描：线用 2.6 秒从头顶匀速扫到下巴再淡出，一直重复。
+   每个点的 animation-delay 依它的高度设定（在 script 里算），所以线经过时那个点刚好亮起 */
+.scan{animation:scan 2.6s linear infinite}
+@keyframes scan{0%{transform:translateY(0);opacity:0}6%{opacity:1}80%{transform:translateY(44px);opacity:1}92%,100%{transform:translateY(44px);opacity:0}}
+.lm{opacity:.32;animation:lm 2.6s linear infinite}
+@keyframes lm{0%{opacity:1}22%,100%{opacity:.32}}
+.ping{animation:ping 1.6s ease-in-out 3}
+@keyframes ping{50%{opacity:.25}}
+.scene:not(.on) *{animation:none!important}
+.how-text{align-self:center}
+.pips{display:flex;gap:6px;margin-bottom:14px}
+.pips span{height:4px;width:16px;border-radius:2px;background:#D3CEC4;transition:width .3s,background .3s}
+.pips span.on{width:32px;background:var(--ink)}
+.steps{position:relative;min-height:250px}
+.step-text{position:absolute;top:0;left:0;right:0;display:flex;flex-direction:column;gap:8px;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s;pointer-events:none}
+.step-text.active{opacity:1;transform:none;pointer-events:auto}
+.step-text .n{font-size:44px;font-weight:700;letter-spacing:-.04em;line-height:.95;color:var(--orange-text);font-variant-numeric:tabular-nums}
+.step-text .t{font-size:20px;line-height:1.2}
+.step-text .b{color:var(--muted-l)}
+
+/* ---------- 评估维度（深色）：雷达 + 可点选的五个指标 ---------- */
+.measures{background:var(--ink);padding:112px 0 112px}
+.measures .wrap{display:flex;flex-direction:column;gap:16px}
+.measures-body{display:flex;flex-direction:column;gap:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #3A3D43;background:transparent;color:var(--text-d);font-weight:600;font-size:15px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.chips button:hover{border-color:#5A5E66}
+.chips button[aria-pressed="true"]{background:var(--text-d);color:var(--ink);border-color:var(--text-d)}
+.report{background:linear-gradient(180deg,#1C1D21,#151619);border:1px solid var(--line-d);border-radius:var(--r-l);padding:24px;display:flex;flex-direction:column;gap:10px}
+.report .meta{display:flex;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-d)}
+.report .style{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.report .style strong{font-weight:700;font-size:32px;letter-spacing:-.03em;line-height:1.1}
+.report .style span{font-size:15px;font-weight:600;color:var(--orange);font-variant-numeric:tabular-nums}
+.report svg{width:100%;max-width:360px;height:auto;align-self:center}
+#radar text{transition:fill .25s}
+#radar text.hi{fill:var(--orange)}
+#radarDots circle{transition:r .25s}
+.mlist li{border-top:1px solid var(--line-d)}
+.mlist li:last-child{border-bottom:1px solid var(--line-d)}
+.m{display:flex;flex-direction:column;gap:8px;width:100%;padding:18px 0;border:0;background:none;text-align:left;cursor:pointer}
+.m-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.m-val{font-size:15px;font-weight:600;color:var(--orange);font-variant-numeric:tabular-nums}
+.m-bar{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.m-bar i{display:block;height:100%;background:var(--orange);transform-origin:0 50%;transform:scaleX(0)}
+.m .t{transition:color .2s}
+.m[aria-pressed="true"] .t,.m:hover .t{color:var(--orange)}
+.note{font-size:15px;line-height:1.6;color:var(--muted-d)}
+
+/* ---------- 隐私：三句声明。与结尾共用同一块橘色底，两段连成一整屏。
+   原本是暖白底，但内容短，卷动时会同时看到黑、白、橘三段，所以并进橘色 ---------- */
+/* 文字用白色，与下面结尾的深色大字分开，两段才有边界。
+   白字在橘底上对比偏低，所以内文加粗一级、字也放大一点来补 */
+.privacy{background:var(--orange);color:#fff2e3;padding:112px 0 0}
+.privacy .wrap{display:flex;flex-direction:column;gap:16px}
+.privacy .key{color:inherit}
+.pledges{margin-top:16px}
+.pledges li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:24px 0;border-top:1px solid rgba(255,255,255,.45)}
+.pledges li:last-child{border-bottom:1px solid rgba(255,255,255,.45)}
+.pledges .k{font-size:15px;font-weight:700;letter-spacing:.04em;line-height:1.75;color:#fff;font-variant-numeric:tabular-nums}
+.pledges .t{font-size:22px;letter-spacing:-.02em;line-height:1.2;margin-bottom:6px}
+.pledges .b{font-size:16px;font-weight:600;color:#fff}
+
+/* ---------- 结尾：整块橘色，底部的格子带呼应首屏的样本档案。
+   第一行（第一趟行程）填满，後面几行是还没录的行程，往下淡出 ---------- */
+/* margin-top:-1px 让结尾往上盖住隐私区 1px：缩放比例不是整数时，两块的交界会落在半个像素上，露出底下深色的 html 背景 */
+.end{position:relative;overflow:hidden;background:var(--orange);color:var(--ink);padding:96px 0 0;margin-top:-1px}
+.end .wrap{position:relative;display:flex;flex-direction:column;gap:20px}
+.end h2{font-size:clamp(44px,12.4vw,72px);line-height:1;letter-spacing:-.045em}
+.end h2 .key{display:block;color:inherit}
+.end .lead{color:rgba(17,18,20,.72)}
+.btn-ink{align-self:flex-start;min-height:56px;padding:0 26px;border-radius:999px;background:var(--ink);color:#fff;font-size:16px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:10px;transition:transform .15s,gap .2s}
+.btn-ink:hover{gap:14px}
+.btn-ink:active{transform:scale(.97)}
+.end-strips{display:block;width:calc(100% + 48px);margin:48px -24px 0;height:auto}
+.ecell{fill:none;stroke:rgba(17,18,20,.5);stroke-width:1.1}
+.ecell.first{stroke:none;fill:rgba(17,18,20,.14);transition:fill .35s}
+.end-strips.live .ecell.first{fill:var(--ink)}
+.end-strips.live .ecell.first.t2{fill:rgba(17,18,20,.5)}
+.end-strips.live .ecell.first.t3{fill:#FBE9D2}
+
+/* ---------- footer ---------- */
+footer{background:var(--ink);color:var(--text-d);padding:32px 0 calc(32px + env(safe-area-inset-bottom))}
+footer .wrap{display:flex;flex-direction:column;gap:6px}
+footer .wordmark{font-size:22px;margin-bottom:6px}
+footer p{font-size:13px;color:var(--muted-d)}
+
+/* ---------- 桌面版：不再是放大的手机版。内容栏放宽到 1080，各区块改成左右两栏 ---------- */
+@media (min-width:900px){
+  .wrap{max-width:1080px;padding:0 40px}
+  h2{max-width:20ch}
+  /* 首屏：左边文案，右边样本档案 */
+  .hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:64px;align-items:center;padding-top:clamp(56px,10svh,104px);padding-bottom:96px}
+  .hero h1{font-size:clamp(52px,5.4vw,76px)}
+  .hero .btn{align-self:flex-start;padding:0 28px}
+  .strips{margin-top:0}
+  .cards{grid-template-columns:repeat(3,1fr)}
+  /* 名字的两种读法：左边切换与说明，右边大字 */
+  .name-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"toggle word" "meaning word" "together word";column-gap:64px;align-items:start}
+  .toggle{grid-area:toggle} .meaning{grid-area:meaning} .together{grid-area:together}
+  .word{grid-area:word;align-self:center}
+  /* 三个步骤：手机与文字各占一半 */
+  .how-head,.how-sticky{max-width:1080px}
+  .how-head{padding:40px 40px 8px}
+  .how-head h2{max-width:none}
+  /* 标题区在桌面比较高，手机图要让出空间，免得压到标题 */
+  .phone-wrap{width:min(calc(100% - 36px),calc((100svh - var(--head) - 290px) * 9 / 18.5))}
+  .cradle{width:calc(min(calc(100% - 36px),calc((100svh - var(--head) - 290px) * 9 / 18.5)) * .62)}
+  .how-grid{padding:0 40px 32px;grid-template-columns:1fr 1fr;gap:64px}
+  .step-text .n{font-size:64px}
+  .step-text .t{font-size:28px}
+  .step-text .b{font-size:17px;max-width:36ch}
+  /* 五个 cue：左边雷达（卷动时固定），右边清单。两栏包在 .measures-body 里，
+     雷达只在这个范围内固定，清单卷完它就停，不会盖到下面那段说明文字 */
+  .measures-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:64px;align-items:start;margin-top:8px}
+  .report{position:sticky;top:calc(var(--head) + 24px)}
+  .measures .note{max-width:64ch;margin-top:16px}
+  /* 隐私三条：横排三栏 */
+  .pledges{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+  .pledges li{display:block;padding:24px 0 0}
+  .pledges li:last-child{border-bottom:0}
+  .pledges .k{display:block;margin-bottom:10px}
+  .end h2{font-size:clamp(64px,7vw,96px);max-width:none}
+  .end-strips{width:calc(100% + 80px);margin-left:-40px;margin-right:-40px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .enter{opacity:1;transform:none}
+  .lm{opacity:.85} .scan{display:none}
+  .js .head-cta{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+}
+</style>
+</head>
+<body>
+
+<header id="head">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="nilai home">
+      <img src="assets/logo.png" alt="" width="34" height="34">
+      <span class="wordmark">ni<i>lai</i></span>
+    </a>
+    <a class="head-cta" href="login.html">Start assessment
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#111214" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</header>
+
+<main>
+  <div class="top-zone on-dark" id="topZone">
+    <canvas id="sky" aria-hidden="true"></canvas>
+
+    <!-- 首屏 -->
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-copy">
+          <h1 class="enter" style="--d:.05s">See your own driving style. Jom <em>nilai</em> yourself</h1>
+          <p class="lead enter" style="--d:.15s">Nilai profiles your driving style in your vehicle, using your phone to record video.</p>
+          <a class="btn enter" style="--d:.25s" id="heroCta" href="login.html">Start my assessment
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#111214" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+          </a>
+          <ul class="facts enter" style="--d:.32s">
+            <li>Runs in Web Browser</li>
+            <li>No Audio Recorded</li>
+          </ul>
+        </div>
+        <div class="strips enter" style="--d:.4s" id="strips" role="group" aria-label="Animated sample profile. Four trips are analysed minute by minute and the driving style settles as trips add up.">
+          <div class="strips-head">
+            <span>Sample profile</span>
+            <span id="stripsCount">4 trips · 86 min</span>
+          </div>
+          <svg id="stripsSvg" viewBox="0 0 352 86" aria-hidden="true"></svg>
+          <div class="mix" aria-hidden="true"><i class="calm"></i><i class="vig"></i><i class="exp"></i></div>
+          <div class="mix-legend" aria-hidden="true">
+            <span data-k="calm" style="--c:var(--tone-calm)"><i>Calm</i><b>0%</b></span>
+            <span data-k="vig" style="--c:var(--tone-vig)"><i>Vigilant</i><b>0%</b></span>
+            <span data-k="exp" style="--c:var(--tone-exp)"><i>Expressive</i><b>0%</b></span>
+          </div>
+          <div class="strips-read" aria-hidden="true">
+            <span class="strips-hint" id="stripsHint">Final profile</span>
+            <span class="strips-style" id="heroStyle">Calm &amp; reserved</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What is nilai：三张卡，各自一个小数据图 -->
+    <section class="what" id="what">
+      <div class="wrap">
+        <h2>A driving profile built from <span class="key">face & body</span> cues</h2>
+        <p class="lead">Nilai uses your phone's camera to track your face, head and upper body movement, then describes your driving style.</p>
+        <div class="cards">
+          <article class="card">
+            <svg class="viz" viewBox="0 0 300 120" aria-hidden="true">
+              <text x="14" y="22">HEAD TURN · 10 SAMPLES A SECOND</text>
+              <g stroke="rgba(255,255,255,.07)" stroke-dasharray="2 4"><line x1="12" y1="44" x2="288" y2="44"/><line x1="12" y1="70" x2="288" y2="70"/><line x1="12" y1="96" x2="288" y2="96"/></g>
+              <path d="M12 70C26 70 26 46 40 46C51 46 51 84 62 84C71 84 71 58 80 58C92 58 92 92 104 92C121 92 121 38 138 38C149 38 149 78 160 78C169 78 169 64 178 64C189 64 189 96 200 96C218 96 218 44 236 44C247 44 247 74 258 74C273 74 273 56 288 56" fill="none" stroke="#E7E5E0" stroke-width="1.6" stroke-linecap="round"/>
+              <g fill="#F28C28"><circle cx="40" cy="46" r="2.6"/><circle cx="80" cy="58" r="2.6"/><circle cx="138" cy="38" r="2.6"/><circle cx="178" cy="64" r="2.6"/><circle cx="236" cy="44" r="2.6"/></g>
+              <g class="scanx"><rect x="12" y="34" width="1.2" height="70" fill="#F28C28"/></g>
+            </svg>
+            <p class="t">Face and Body, 10 times a second</p>
+            <p class="b">Mouth movement, head turns and upper body movement are measured 10 times every second.</p>
+          </article>
+          <article class="card">
+            <svg class="viz" viewBox="0 0 300 120" aria-hidden="true">
+              <text x="14" y="22">12 TRIPS · RUNNING PROFILE</text>
+              <g fill="rgba(255,255,255,.16)">
+                <rect class="bar" style="--i:0" x="22" y="72" width="10" height="30" rx="2"/>
+                <rect class="bar" style="--i:1" x="45" y="36" width="10" height="66" rx="2"/>
+                <rect class="bar" style="--i:2" x="68" y="82" width="10" height="20" rx="2"/>
+                <rect class="bar" style="--i:3" x="91" y="44" width="10" height="58" rx="2"/>
+                <rect class="bar" style="--i:4" x="114" y="68" width="10" height="34" rx="2"/>
+                <rect class="bar" style="--i:5" x="137" y="32" width="10" height="70" rx="2"/>
+                <rect class="bar" style="--i:6" x="160" y="76" width="10" height="26" rx="2"/>
+                <rect class="bar" style="--i:7" x="183" y="52" width="10" height="50" rx="2"/>
+                <rect class="bar" style="--i:8" x="206" y="40" width="10" height="62" rx="2"/>
+                <rect class="bar" style="--i:9" x="229" y="74" width="10" height="28" rx="2"/>
+                <rect class="bar" style="--i:10" x="252" y="48" width="10" height="54" rx="2"/>
+                <rect class="bar" style="--i:11" x="275" y="62" width="10" height="40" rx="2"/>
+              </g>
+              <polyline class="avg" pathLength="1" points="27,72.0 50,54.0 73,63.3 96,54.0 119,64.7 142,48.0 165,58.7 188,53.3 211,56.0 234,55.3 257,54.0 280,61.3" fill="none" stroke="#F28C28" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+            </svg>
+            <p class="t">Built across many trips</p>
+            <p class="b">Each trip adds to your profile, so 1 bad day carries little weight.</p>
+          </article>
+          <article class="card">
+            <svg class="viz" viewBox="0 0 300 120" aria-hidden="true">
+              <text x="14" y="22">TRIP 12 · 34 MIN</text>
+              <text class="val" x="14" y="52" style="letter-spacing:0;fill:#A3A7AF">Talking</text>
+              <text class="val" x="14" y="76" style="letter-spacing:0;fill:#A3A7AF">Mirror checks</text>
+              <text class="val" x="14" y="100" style="letter-spacing:0;fill:#A3A7AF">Head movement</text>
+              <g fill="rgba(255,255,255,.08)"><rect x="104" y="46" width="132" height="5" rx="2.5"/><rect x="104" y="70" width="132" height="5" rx="2.5"/><rect x="104" y="94" width="132" height="5" rx="2.5"/></g>
+              <g fill="#F28C28"><rect class="fill" style="--i:0" x="104" y="46" width="32" height="5" rx="2.5"/><rect class="fill" style="--i:1" x="104" y="70" width="112" height="5" rx="2.5"/><rect class="fill" style="--i:2" x="104" y="94" width="92" height="5" rx="2.5"/></g>
+              <g class="val" text-anchor="end"><text x="288" y="52">12%</text><text x="288" y="76">9 / min</text><text x="288" y="100">14°</text></g>
+            </svg>
+            <p class="t">Measured, never guessed</p>
+            <p class="b">Every style comes from cues you can check in the report, such as mirror checks per minute.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why nilai -->
+    <section class="why">
+      <div class="wrap">
+        <h2>Why called <span class="key">nilai</span> ?</h2>
+        <div class="name-card" id="nameCard" data-mode="zh">
+          <div class="toggle" role="group" aria-label="Choose a reading">
+            <button type="button" data-mode="zh" aria-pressed="true">Mandarin</button>
+            <button type="button" data-mode="ms" aria-pressed="false">Malay</button>
+          </div>
+          <div class="word" aria-hidden="true">
+            <span class="syl a">ni<span class="lab">你<small>nǐ · you</small></span></span><span class="syl b">lai<span class="lab">来<small>lái · come</small></span></span>
+            <span class="lab">value · assessment<small>Bahasa Melayu</small></span>
+          </div>
+          <div class="meaning" aria-live="polite">
+            <p data-mode="zh">In Mandarin, <strong>nǐ lái</strong> means 'you come'. Because everyone has their opinion about how other people drive. So this time, it's your turn to assess your own driving style.</p>
+            <p data-mode="ms" hidden>In Bahasa Melayu, <strong>nilai</strong> means value and assessment. This system examines your driving behaviour but describes it as a style rather than assigning you a score.</p>
+          </div>
+          <p class="together">It's your turn to see your own driving style.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- How to use（暖白） -->
+  <section class="how on-light" id="how">
+    <div class="how-track" id="howTrack">
+      <div class="how-sticky">
+        <div class="how-head">
+          <p class="eyebrow">How to use</p>
+          <h2>Three steps, on <span class="key">your own phone</span></h2>
+        </div>
+        <div class="how-grid">
+        <div class="rig holder pre" id="rig" aria-hidden="true">
+          <div class="phone-wrap">
+            <div class="phone">
+              <svg class="scene on" data-scene="0" viewBox="0 0 90 185" preserveAspectRatio="xMidYMid slice">
+                <rect width="90" height="185" fill="#1B1D21"/>
+                <ellipse cx="45" cy="80" rx="17" ry="22" fill="none" stroke="#fff" stroke-width=".9" stroke-dasharray="3 2.4" class="ping"/>
+                <path d="M8 150Q8 116 45 116Q82 116 82 150" fill="none" stroke="#fff" stroke-width=".9" stroke-dasharray="3 2.4" class="ping"/>
+                <rect x="22" y="162" width="46" height="11" rx="5.5" fill="#F28C28"/>
+              </svg>
+              <svg class="scene" data-scene="1" viewBox="0 0 90 185" preserveAspectRatio="xMidYMid slice">
+                <rect width="90" height="185" fill="#0B0C0E"/>
+                <!-- 头与肩：与第 1 步同一组轮廓，这里画成实线，表示人已经对进框里 -->
+                <g fill="none" stroke="#E7E5E0" stroke-width=".9" stroke-linecap="round" opacity=".55">
+                  <ellipse cx="45" cy="80" rx="17" ry="22"/>
+                  <path d="M8 150Q8 116 45 116Q82 116 82 150"/>
+                </g>
+                <!-- 追踪到的关键点：不连线，只有沿着脸缘、眉、眼、鼻、嘴排列的小点（由 script 画进 #lmDots）。
+                     一条带拖尾的扫描线从头顶扫到下巴，扫到哪一排，那一排的点就亮一下 -->
+                <defs>
+                  <linearGradient id="scanTrail" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#F28C28" stop-opacity="0"/>
+                    <stop offset="1" stop-color="#F28C28" stop-opacity=".32"/>
+                  </linearGradient>
+                </defs>
+                <g id="lmDots" fill="#F28C28"></g>
+                <g class="scan">
+                  <rect x="27" y="48" width="36" height="10" fill="url(#scanTrail)"/>
+                  <rect x="26" y="58" width="38" height=".9" rx=".45" fill="#F28C28"/>
+                </g>
+                <g fill="#F28C28"><circle cx="17.2" cy="124.5" r="1.3"/><circle cx="72.8" cy="124.5" r="1.3"/></g>
+                <circle cx="66" cy="20" r="2.4" fill="none" stroke="#E7E5E0" stroke-width="1"/>
+                <circle cx="66" cy="20" r="1.1" fill="#E7E5E0" class="ping"/>
+                <rect x="71" y="18" width="12" height="4" rx="2" fill="#6B6F75"/>
+                <g class="wheel">
+                  <circle cx="45" cy="168" r="33" fill="none" stroke="#50545B" stroke-width="7"/>
+                  <circle cx="45" cy="168" r="9" fill="#50545B"/>
+                  <path d="M45 168L14 160M45 168L76 160M45 168V201" stroke="#50545B" stroke-width="5" stroke-linecap="round"/>
+                </g>
+              </svg>
+              <svg class="scene" data-scene="2" viewBox="0 0 90 185" preserveAspectRatio="xMidYMid slice">
+                <rect width="90" height="185" fill="#F4F1EB"/>
+                <rect x="10" y="26" width="40" height="7" rx="3.5" fill="#111214"/>
+                <rect x="10" y="37" width="24" height="4" rx="2" fill="#9AA0A8"/>
+                <g transform="translate(45 82)">
+                  <polygon points="0,-26 24.7,-8 15.3,21 -15.3,21 -24.7,-8" fill="none" stroke="#D6D3CC" stroke-width=".8"/>
+                  <polygon points="0,-22 20,-6.5 9,12 -6,8 -20,-6.5" fill="#F28C28" fill-opacity=".3" stroke="#F28C28" stroke-width="1.3"/>
+                </g>
+                <g fill="#E4E2DD"><rect x="10" y="122" width="70" height="5" rx="2.5"/><rect x="10" y="136" width="70" height="5" rx="2.5"/><rect x="10" y="150" width="70" height="5" rx="2.5"/></g>
+                <g fill="#F28C28"><rect x="10" y="122" width="58" height="5" rx="2.5"/><rect x="10" y="136" width="40" height="5" rx="2.5"/><rect x="10" y="150" width="64" height="5" rx="2.5"/></g>
+              </svg>
+            </div>
+            <span class="clamp l"></span><span class="clamp r"></span>
+          </div>
+          <span class="cradle"></span>
+        </div>
+        <div class="how-text">
+          <div class="pips" id="pips" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+          <div class="steps">
+            <div class="step-text active" data-step="0"><p class="n">01</p><p class="t">Mount your phone</p><p class="b">Open nilai in your browser, clip the phone into a holder and point the front camera at yourself.</p></div>
+            <div class="step-text" data-step="1"><p class="n">02</p><p class="t">Drive as usual</p><p class="b">Keep nilai open on the phone for the whole trip. It records your face and upper body, with no audio.</p></div>
+            <div class="step-text" data-step="2"><p class="n">03</p><p class="t">Get your nilai report</p><p class="b">After the trip, see your driving style profile and how it changes over time.</p></div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 评估维度 -->
+  <section class="measures on-dark">
+    <div class="wrap">
+      <h2>Five cues behind every <span class="key">nilai report</span></h2>
+      <div class="chips" id="chips" role="group" aria-label="Compare sample styles">
+        <button type="button" data-style="calm" aria-pressed="true">Calm &amp; reserved</button>
+        <button type="button" data-style="vig" aria-pressed="false">Vigilant</button>
+        <button type="button" data-style="exp" aria-pressed="false">Expressive</button>
+      </div>
+      <div class="measures-body">
+      <div class="report" id="report">
+        <div class="meta"><span>Sample report</span><span>12 trips</span></div>
+        <div class="style"><strong id="styleName"></strong><span id="styleMatch"></span></div>
+        <svg viewBox="-70 4 340 190" role="img" id="radar">
+          <g fill="none" stroke="#33363C" stroke-width="1">
+            <polygon points="100,30 166.6,78.4 141.2,156.6 58.8,156.6 33.4,78.4"/>
+            <polygon points="100,53.3 144.4,85.6 127.5,137.8 72.5,137.8 55.6,85.6"/>
+            <polygon points="100,76.7 122.2,92.8 113.7,118.9 86.3,118.9 77.8,92.8"/>
+            <line x1="100" y1="100" x2="100" y2="30"/><line x1="100" y1="100" x2="166.6" y2="78.4"/>
+            <line x1="100" y1="100" x2="141.2" y2="156.6"/><line x1="100" y1="100" x2="58.8" y2="156.6"/>
+            <line x1="100" y1="100" x2="33.4" y2="78.4"/>
+          </g>
+          <line id="radarSpoke" x1="100" y1="100" x2="100" y2="100" stroke="#F28C28" stroke-width="1.5" stroke-dasharray="3 3" opacity="0"/>
+          <polygon id="radarShape" points="100,100 100,100 100,100 100,100 100,100" fill="#F28C28" fill-opacity=".26" stroke="#F28C28" stroke-width="2.5" stroke-linejoin="round"/>
+          <g fill="#F28C28" id="radarDots"><circle r="3.5"/><circle r="3.5"/><circle r="3.5"/><circle r="3.5"/><circle r="3.5"/></g>
+          <g font-family="Manrope,sans-serif" font-size="12" font-weight="600" fill="#C9CCD2" id="radarLabels">
+            <text x="100" y="20" text-anchor="middle">Talking</text>
+            <text x="174" y="80" text-anchor="start">Mirror checks</text>
+            <text x="150" y="176" text-anchor="middle">Head movement</text>
+            <text x="46" y="176" text-anchor="middle">Expression</text>
+            <text x="26" y="80" text-anchor="end">Body movement</text>
+          </g>
+        </svg>
+      </div>
+      <ul class="mlist" id="mlist">
+        <li><button type="button" class="m" aria-pressed="false"><span class="m-top"><span class="t">Talking</span><span class="m-val"></span></span><span class="m-bar"><i></i></span><span class="b">The share of time your mouth is active, read from mouth movement. Talking and singing look the same, because no audio is used.</span></button></li>
+        <li><button type="button" class="m" aria-pressed="false"><span class="m-top"><span class="t">Mirror checks</span><span class="m-val"></span></span><span class="m-bar"><i></i></span><span class="b">Short head turns to the left or right that last under three seconds, counted per minute.</span></button></li>
+        <li><button type="button" class="m" aria-pressed="false"><span class="m-top"><span class="t">Head movement</span><span class="m-val"></span></span><span class="m-bar"><i></i></span><span class="b">How widely your head turns around its usual forward position, in degrees.</span></button></li>
+        <li><button type="button" class="m" aria-pressed="false"><span class="m-top"><span class="t">Expression</span><span class="m-val"></span></span><span class="m-bar"><i></i></span><span class="b">How much your face moves from one moment to the next. It measures movement and does not read emotion.</span></button></li>
+        <li><button type="button" class="m" aria-pressed="false"><span class="m-top"><span class="t">Body movement</span><span class="m-val"></span></span><span class="m-bar"><i></i></span><span class="b">How much your shoulders and upper body shift, scaled to your shoulder width.</span></button></li>
+      </ul>
+      </div>
+      <p class="note">Each minute of driving is checked for expressive and vigilant cues, with calm and reserved as the default — and both styles can appear together. Post-trip signs of tiredness such as long eye closures or yawns are also highlighted. A style describes how you drive and carries no pass or fail.</p>
+    </div>
+  </section>
+
+  <!-- 隐私（橘色，与结尾连成一块） -->
+  <section class="privacy" id="privacy">
+    <div class="wrap">
+      <h2>Privacy</h2>
+      <ul class="pledges">
+        <li><span class="k">01</span><div><p class="t">No audio.</p><p class="b">nilai never records in-cabin sound or conversations.</p></div></li>
+        <li><span class="k">02</span><div><p class="t">Consent comes first.</p><p class="b">The camera starts only after you agree, and you can stop at any time.</p></div></li>
+        <li><span class="k">03</span><div><p class="t">PDPA-aligned.</p><p class="b">Data is used only for driving style analysis.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 结尾：整块橘色 -->
+  <section class="end">
+    <div class="wrap">
+      <h2>Curious how you drive? <span class="key">See for yourself.</span></h2>
+      <p class="lead">Your first report requires a trip.</p>
+      <a class="btn-ink" href="login.html">Start my assessment
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+      </a>
+      <svg class="end-strips" id="endStrips" viewBox="0 0 400 124" aria-hidden="true"></svg>
+    </div>
+  </section>
+</main>
+
+<footer id="foot">
+  <div class="wrap">
+    <p class="wordmark">ni<i>lai</i></p>
+    <p>Jason Lai Kwang Xi · TP080522</p>
+    <p>Final Year Project</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.documentElement.classList.add('js');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (id) { return document.getElementById(id); };
+  var header = $('head');
+  var SVGNS = 'http://www.w3.org/2000/svg';
+
+  // 三种示意风格。雷达五轴就是系统实际量的五个 cue，顺序是
+  // Talking、Mirror checks、Head movement、Expression、Body movement，
+  // 对应 pipeline 的 jaw_active_ratio、mirror_left_rate + mirror_right_rate、
+  // head_yaw_std、expr_mean、body_mean。
+  // v 是画雷达与长条用的相对高低（0 到 1），d 是显示给人看的读数：前三个有真实单位，
+  // 後两个本身是没有单位的位移量，所以只标高低。数字是示意值，量级参考实际录影
+  var STYLES = {
+    calm: { name: 'Calm & reserved', match: 76, v: [0.16, 0.28, 0.36, 0.25, 0.25], d: ['8% of the time', '3 per min', '6°', 'Low', 'Low'] },
+    vig:  { name: 'Vigilant',        match: 72, v: [0.24, 0.92, 0.86, 0.45, 0.50], d: ['12% of the time', '10 per min', '14°', 'Medium', 'Medium'] },
+    exp:  { name: 'Expressive',      match: 70, v: [0.92, 0.46, 0.68, 0.90, 0.80], d: ['48% of the time', '5 per min', '11°', 'High', 'High'] }
+  };
+  var ORDER = ['calm', 'vig', 'exp'];
+  var SHORT = { calm: 'Calm', vig: 'Vigilant', exp: 'Expressive' };
+  // 首屏样本档案的三位示意司机。每趟行程里三种风格各占几分钟（四趟共 26、18、22、20 分钟）。
+  // 第一趟故意排成「领先的风格与最终结果不同」，播放时会看到结论随着行程累积而改变并稳定下来，
+  // 对应文案的 one bad day carries little weight
+  var DRIVERS = [
+    { seed: 7,  trips: [{ vig: 12, calm: 10, exp: 4 }, { calm: 16, vig: 2 }, { calm: 20, exp: 2 }, { calm: 19, vig: 1 }] },
+    { seed: 19, trips: [{ calm: 14, vig: 9, exp: 3 },  { vig: 16, calm: 2 }, { vig: 19, exp: 3 },  { vig: 18, exp: 2 }] },
+    { seed: 31, trips: [{ vig: 11, exp: 10, calm: 5 }, { exp: 15, vig: 3 },  { exp: 18, calm: 4 }, { exp: 17, vig: 3 }] }
+  ];
+
+  function rect(parent, x, y, w, h, rx, cls) {
+    var r = document.createElementNS(SVGNS, 'rect');
+    r.setAttribute('x', x.toFixed(1)); r.setAttribute('y', y); r.setAttribute('width', w);
+    r.setAttribute('height', h); r.setAttribute('rx', rx); r.setAttribute('class', cls);
+    parent.appendChild(r);
+    return r;
+  }
+
+  /* ---------- 顶栏按钮：首屏大按钮滑出画面後才出现；结尾的按钮出现时再藏起来 ---------- */
+  var heroOut = false, endIn = false;
+  function syncHeadCta() { header.classList.toggle('cta-on', heroOut && !endIn); }
+  new IntersectionObserver(function (es) {
+    var e = es[0];
+    heroOut = !e.isIntersecting && e.boundingClientRect.top < 0; syncHeadCta();
+  }).observe($('heroCta'));
+  new IntersectionObserver(function (es) { endIn = es[0].isIntersecting; syncHeadCta(); }).observe(document.querySelector('.end'));
+
+  /* ---------- 首屏样本档案：四趟行程，每格一分钟 ---------- */
+  var TRIPS = [26, 18, 22, 20], MINUTES = 86;
+  var stripsSvg = $('stripsSvg'), cells = [];
+  TRIPS.forEach(function (len, r) {
+    var label = document.createElementNS(SVGNS, 'text');
+    label.setAttribute('x', 0); label.setAttribute('y', r * 24 + 11);
+    label.textContent = 'T' + (r + 1);
+    stripsSvg.appendChild(label);
+    for (var c = 0; c < len; c++) {
+      var el = rect(stripsSvg, 28 + c * 12.4, r * 24, 9.6, 14, 3, 'cell');
+      el.setAttribute('data-i', cells.length);
+      cells.push(el);
+    }
+  });
+  // 每一格属於第几趟、是那一趟的第几分钟
+  var cellTrip = [], cellMin = [];
+  TRIPS.forEach(function (len, r) { for (var c = 0; c < len; c++) { cellTrip.push(r); cellMin.push(c + 1); } });
+
+  // 把一位示意司机每趟的风格分钟数，排成一条逐分钟的序列。风格成段出现（真实行程也是这样），
+  // 相邻两段不重复同一种。种子固定，每次载入长得一样
+  function buildSeq(driver) {
+    var seed = driver.seed, seq = [];
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    driver.trips.forEach(function (t) {
+      var left = { calm: t.calm || 0, vig: t.vig || 0, exp: t.exp || 0 }, prev = null;
+      var main = ORDER.slice().sort(function (a, b) { return left[b] - left[a]; })[0];
+      for (;;) {
+        var opts = ORDER.filter(function (k) { return left[k] > 0 && k !== prev; });
+        if (!opts.length) opts = ORDER.filter(function (k) { return left[k] > 0; });
+        if (!opts.length) break;
+        var total = opts.reduce(function (s, k) { return s + left[k]; }, 0), pick = rnd() * total, k = opts[0];
+        for (var i = 0; i < opts.length; i++) { pick -= left[opts[i]]; if (pick < 0) { k = opts[i]; break; } }
+        // 这趟的主要风格一段长一点，其余的短一点
+        var len = Math.min(left[k], k === main ? 3 + ((rnd() * 5) | 0) : 1 + ((rnd() * 3) | 0));
+        for (i = 0; i < len; i++) seq.push(k);
+        left[k] -= len; prev = k;
+      }
+    });
+    return seq;
+  }
+
+  var mixEls = {}, legendEls = {}, heroStyle = $('heroStyle'), stripsCount = $('stripsCount'),
+      stripsHint = $('stripsHint');
+  ORDER.forEach(function (k) {
+    mixEls[k] = document.querySelector('#strips .mix .' + k);
+    legendEls[k] = document.querySelector('#strips .mix-legend [data-k="' + k + '"] b');
+  });
+  var play = { d: 0, seq: buildSeq(DRIVERS[0]), shown: 0, tally: { calm: 0, vig: 0, exp: 0 },
+               lead: null, next: 0, raf: 0, visible: true, hover: -1 };
+  var CELL_MS = 58, TRIP_GAP_MS = 520, HOLD_MS = 5200, MIN_READ = 6;
+
+  // 画面上所有读数都从「已经亮起来的格子」数出来，所以格子、比例条、百分比与结论一定对得上
+  function renderReadout() {
+    var n = play.shown, t = play.tally;
+    ORDER.forEach(function (k) {
+      mixEls[k].style.flexGrow = t[k];
+      legendEls[k].textContent = (n ? Math.round(100 * t[k] / n) : 0) + '%';
+    });
+    // 结论是目前领先的风格。要领先 2 分钟以上才换，免得一开始跳来跳去
+    var top = ORDER.slice().sort(function (a, b) { return t[b] - t[a]; })[0];
+    var lead = play.lead;
+    if (n < MIN_READ) lead = null;
+    else if (lead === null || t[top] >= t[lead] + 2) lead = top;
+    if (lead !== play.lead || (n === 0 && heroStyle.textContent !== 'Analysing')) {
+      play.lead = lead;
+      var text = lead ? STYLES[lead].name : 'Analysing';
+      heroStyle.classList.toggle('wait', !lead);
+      if (reduce) heroStyle.textContent = text;
+      else {
+        heroStyle.style.opacity = 0;
+        setTimeout(function () { heroStyle.textContent = text; heroStyle.style.opacity = 1; }, 180);
+      }
+    }
+    ORDER.forEach(function (k) { legendEls[k].parentNode.classList.toggle('on', k === play.lead); });
+    var done = n >= MINUTES;
+    stripsCount.textContent = done ? '4 trips · 86 min'
+      : 'Trip ' + (cellTrip[Math.max(0, n - 1)] + 1) + ' · ' + n + ' min';
+    if (play.hover < 0) stripsHint.textContent = done ? 'Final profile' : 'Profile so far';
+  }
+  function resetDriver(i) {
+    play.d = i; play.seq = buildSeq(DRIVERS[i]); play.shown = 0;
+    play.tally = { calm: 0, vig: 0, exp: 0 };
+    cells.forEach(function (el) { el.setAttribute('class', 'cell'); });
+    renderReadout();
+  }
+  function reveal() {
+    var i = play.shown, k = play.seq[i];
+    if (i > 0) cells[i - 1].classList.remove('now');
+    cells[i].setAttribute('class', 'cell ' + k + (i < MINUTES - 1 ? ' now' : ''));
+    play.tally[k]++; play.shown++;
+    renderReadout();
+  }
+  function canRun() { return !reduce && play.visible && play.hover < 0 && !document.hidden; }
+  function tick(now) {
+    play.raf = 0;
+    if (!canRun()) return;
+    if (now >= play.next) {
+      if (play.shown < MINUTES) {
+        reveal();
+        var n = play.shown, tripEnd = n < MINUTES && cellMin[n] === 1;
+        play.next = now + (n >= MINUTES ? HOLD_MS : tripEnd ? TRIP_GAP_MS : CELL_MS);
+      } else {
+        resetDriver((play.d + 1) % DRIVERS.length);   // 停够了，换下一位示意司机从头播
+        play.next = now + 600;
+      }
+    }
+    play.raf = requestAnimationFrame(tick);
+  }
+  function kick() { if (!play.raf && canRun()) play.raf = requestAnimationFrame(tick); }
+
+  // 滑鼠移到已经亮起的格子上：暂停，并显示那一分钟的读数（触控装置没有 hover，不受影响）
+  stripsSvg.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var i = e.target.getAttribute && e.target.getAttribute('data-i');
+    i = i === null || i === undefined ? -1 : +i;
+    if (i >= play.shown) i = -1;
+    if (i === play.hover) return;
+    play.hover = i;
+    if (i >= 0) stripsHint.textContent = 'Trip ' + (cellTrip[i] + 1) + ' · min ' + cellMin[i] + ' · ' + SHORT[play.seq[i]];
+    else { renderReadout(); kick(); }
+  });
+  stripsSvg.addEventListener('pointerleave', function () {
+    if (play.hover < 0) return;
+    play.hover = -1; renderReadout(); kick();
+  });
+  // 离开画面或分页切到背景就停，回来再接着播
+  new IntersectionObserver(function (es) { play.visible = es[0].isIntersecting; kick(); }, { threshold: .2 }).observe($('strips'));
+  document.addEventListener('visibilitychange', kick);
+
+  if (reduce) {
+    // 不播动画：直接显示第一位示意司机四趟跑完的结果
+    while (play.shown < MINUTES) { var rk = play.seq[play.shown]; cells[play.shown].setAttribute('class', 'cell ' + rk); play.tally[rk]++; play.shown++; }
+    renderReadout();
+  } else {
+    resetDriver(0);
+    play.next = performance.now() + 900;   // 等首屏进场动画走完再开始
+    kick();
+  }
+
+  /* ---------- 结尾的格子带：第一行在进入画面时填满一次，其余几行是空格，往下淡出 ---------- */
+  var endSvg = $('endStrips'), ROW_FADE = [1, .8, .55, .35, .2];
+  for (var er = 0; er < 5; er++) {
+    for (var ec = 0; ec < 30; ec++) {
+      var cell = rect(endSvg, 2 + ec * 13.2, er * 28, 10.2, 16, 3.5, 'ecell');
+      if (er === 0) {
+        // 第一趟行程：大多是实心，中间穿插两种色调，对应三种风格
+        cell.setAttribute('class', 'ecell first' + (ec % 11 === 4 || ec % 11 === 5 ? ' t2' : ec % 13 === 9 ? ' t3' : ''));
+        cell.style.transitionDelay = reduce ? '0s' : (ec * 22) + 'ms';
+      } else {
+        cell.style.opacity = ROW_FADE[er];
+      }
+    }
+  }
+  if (reduce) endSvg.classList.add('live');
+  else new IntersectionObserver(function (es, io) {
+    if (es[0].isIntersecting) { endSvg.classList.add('live'); io.disconnect(); }
+  }, { threshold: .5 }).observe(endSvg);
+
+  /* ---------- 星空：安静的背景。星星不闪，只在卷动时有一点视差；流星很久才来一颗。
+     首屏已经有一块一直在播的样本档案，背景不能跟它抢，所以星空平常是静止的，
+     不占用每一帧的运算 ---------- */
+  var zone = $('topZone'), canvas = $('sky'), ctx = canvas.getContext('2d');
+  var W = 0, H = 0, stars = [], meteors = [], zoneOn = true, rafId = 0, meteorT = 0;
+  var TINTS = ['255,255,255', '255,255,255', '255,255,255', '255,236,214', '214,228,255'];
+  function sizeSky() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = zone.clientWidth; H = zone.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    stars = [];
+    // 星星数量跟着面积走（约每 5500 平方像素一颗），不管萤幕大小密度都一样，上限 600
+    var count = Math.min(600, Math.round(W * H / 5500));
+    for (var i = 0; i < count; i++) {
+      var big = Math.random() < 0.05;
+      stars.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: big ? 1.1 + Math.random() * 0.5 : 0.35 + Math.pow(Math.random(), 2.2) * 0.9,
+        a: big ? 0.7 : 0.18 + Math.random() * 0.4,
+        depth: 0.08 + Math.random() * 0.22,
+        tint: TINTS[(Math.random() * TINTS.length) | 0]
+      });
+    }
+  }
+  function spawnMeteor(now) {
+    var visTop = Math.max(0, scrollY), visH = Math.min(innerHeight, H - visTop);
+    if (visH < 120) return;
+    var ang = (18 + Math.random() * 20) * Math.PI / 180;
+    meteors.push({
+      x: W * (0.45 + Math.random() * 0.7), y: visTop + 40 + Math.random() * visH * 0.45,
+      vx: -Math.cos(ang), vy: Math.sin(ang),
+      speed: 650 + Math.random() * 450, len: 110 + Math.random() * 90,
+      born: now, life: 900 + Math.random() * 500
+    });
+  }
+  function drawSky(t) {
+    ctx.fillStyle = '#111214'; ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i], y = s.y + scrollY * s.depth;
+      ctx.fillStyle = 'rgba(' + s.tint + ',' + s.a.toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(s.x, y, s.r, 0, 6.283); ctx.fill();
+    }
+    meteors = meteors.filter(function (m) { return t - m.born < m.life; });
+    meteors.forEach(function (m) {
+      var k = (t - m.born) / m.life, d = m.speed * (t - m.born) / 1000;
+      var hx = m.x + m.vx * d, hy = m.y + m.vy * d, tx = hx - m.vx * m.len, ty = hy - m.vy * m.len;
+      var fade = Math.sin(Math.PI * k);
+      var g = ctx.createLinearGradient(hx, hy, tx, ty);
+      g.addColorStop(0, 'rgba(255,255,255,' + (0.9 * fade).toFixed(3) + ')');
+      g.addColorStop(0.25, 'rgba(255,236,214,' + (0.35 * fade).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+    });
+  }
+  // 只有流星在飞的那一秒左右才逐帧重画，飞完就停
+  function frame(now) {
+    drawSky(now);
+    rafId = meteors.length && zoneOn ? requestAnimationFrame(frame) : 0;
+  }
+  // 画一次。卷动或改变大小时用（视差要跟上），已经在逐帧画就不用重复
+  function paintSky() { if (!rafId) rafId = requestAnimationFrame(frame); }
+  // 流星：每 14 到 24 秒一颗。背景分页或星空不在画面里就跳过这一颗
+  function scheduleMeteor() {
+    if (reduce) return;
+    clearTimeout(meteorT);
+    meteorT = setTimeout(function () {
+      if (zoneOn && !document.hidden) { spawnMeteor(performance.now()); paintSky(); }
+      scheduleMeteor();
+    }, 14000 + Math.random() * 10000);
+  }
+  sizeSky(); drawSky(0); scheduleMeteor();
+  var lastW = innerWidth;
+  addEventListener('resize', function () {
+    if (innerWidth === lastW) return;
+    lastW = innerWidth; sizeSky(); paintSky();
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { sizeSky(); paintSky(); });
+  if (!reduce) addEventListener('scroll', function () { if (zoneOn) paintSky(); }, { passive: true });
+  new IntersectionObserver(function (es) { zoneOn = es[0].isIntersecting; if (zoneOn) paintSky(); }).observe(zone);
+
+  /* ---------- What is nilai：卡片进入画面时，里面的小图画出来一次 ---------- */
+  var cardIO = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('live'); cardIO.unobserve(e.target); } });
+  }, { threshold: .4 });
+  document.querySelectorAll('.card').forEach(function (c) { if (reduce) c.classList.add('live'); else cardIO.observe(c); });
+
+  /* ---------- 卷动：进度条、顶栏深浅 ---------- */
+  var root = document.documentElement, lights = document.querySelectorAll('.on-light');
+  function under(el) { var r = el.getBoundingClientRect(), h = header.offsetHeight; return r.top < h && r.bottom > h / 2; }
+  function onScroll() {
+    var max = root.scrollHeight - innerHeight;
+    header.style.setProperty('--progress', max > 0 ? (scrollY / max).toFixed(4) : 0);
+    var light = false;
+    lights.forEach(function (el) { if (under(el)) light = true; });
+    header.classList.toggle('on-light', light);
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+
+  /* ---------- Why nilai：第一次进入画面後自动换到马来文一次，之後由使用者切换 ---------- */
+  var card = $('nameCard'), modeBtns = card.querySelectorAll('.toggle button'), userPicked = false, autoDone = false, autoT = 0;
+  function setMode(m) {
+    card.dataset.mode = m;
+    modeBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+    card.querySelectorAll('.meaning p').forEach(function (p) { p.hidden = p.dataset.mode !== m; });
+  }
+  modeBtns.forEach(function (b) {
+    b.addEventListener('click', function () { userPicked = true; clearTimeout(autoT); setMode(b.dataset.mode); });
+  });
+  new IntersectionObserver(function (es) {
+    clearTimeout(autoT);
+    if (es[0].isIntersecting && !userPicked && !autoDone && !reduce) {
+      autoT = setTimeout(function () { autoDone = true; setMode('ms'); }, 3500);
+    }
+  }, { threshold: .5 }).observe(card);
+
+  /* ---------- How to use 第 2 步：脸部关键点。座标对应头部轮廓（中心 45,80，上缘 58，下缘 102） ---------- */
+  (function () {
+    var pts = [], i;
+    // 脸缘：沿着比轮廓略小的椭圆排一圈
+    for (i = 0; i < 16; i++) {
+      var a = i / 16 * 2 * Math.PI;
+      pts.push([45 + 13.6 * Math.sin(a), 80 - 18.6 * Math.cos(a)]);
+    }
+    // 眉、眼、鼻、嘴，左右对称
+    [[34, 72], [37, 70.6], [40, 71.2], [35.6, 77], [38, 76], [40.4, 77], [42.6, 87.6], [39.6, 93], [42.2, 92.1], [42.6, 94.6]]
+      .forEach(function (p) { pts.push(p); pts.push([90 - p[0], p[1]]); });
+    [[45, 78.5], [45, 82.5], [45, 86.4], [45, 91.7], [45, 95.2]].forEach(function (p) { pts.push(p); });
+    var g = $('lmDots');
+    pts.forEach(function (p) {
+      var c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', p[0].toFixed(1)); c.setAttribute('cy', p[1].toFixed(1)); c.setAttribute('r', '.75');
+      c.setAttribute('class', 'lm');
+      // 扫描线在一个周期的前 80% 走完 44 个单位，点的延迟照比例算
+      c.style.animationDelay = ((p[1] - 58) / 44 * 0.8 * 2.6).toFixed(2) + 's';
+      g.appendChild(c);
+    });
+  })();
+
+  /* ---------- How to use：依滑动进度切换步骤；第 1 步显示支架动画 ---------- */
+  var track = $('howTrack'), steps = document.querySelectorAll('.step-text'), scenes = document.querySelectorAll('.scene'),
+      pips = $('pips').children, rig = $('rig'), curStep = -1;
+  function setStep(i) {
+    if (i === curStep) return;
+    curStep = i;
+    steps.forEach(function (p, j) { p.classList.toggle('active', j === i); });
+    scenes.forEach(function (s, j) { s.classList.toggle('on', j === i); });
+    for (var j = 0; j < pips.length; j++) pips[j].classList.toggle('on', j === i);
+    rig.classList.toggle('holder', i === 0);
+    maybeMount();
+  }
+  var rigSeen = false;
+  function maybeMount() {
+    if (curStep === 0 && rigSeen && rig.classList.contains('pre') && !rig.classList.contains('play')) rig.classList.add('play');
+  }
+  new IntersectionObserver(function (es) { rigSeen = es[0].isIntersecting; maybeMount(); }, { threshold: .6 }).observe(rig);
+  rig.querySelector('.clamp.r').addEventListener('animationend', function () { rig.classList.remove('pre', 'play'); });
+  if (reduce) rig.classList.remove('pre');
+  function syncSteps() {
+    var r = track.getBoundingClientRect(), span = track.offsetHeight - (innerHeight - header.offsetHeight);
+    var prog = span > 0 ? (header.offsetHeight - r.top) / span : 0;
+    setStep(Math.max(0, Math.min(2, Math.floor(prog * 3))));
+  }
+  addEventListener('scroll', function () { requestAnimationFrame(syncSteps); }, { passive: true });
+  syncSteps();
+
+  /* ---------- 评估维度：风格切换 → 雷达与五条指标一起变；点一个指标 → 雷达上标出该轴 ---------- */
+  var current = 'calm', shown = STYLES.calm.v.slice(), shownMatch = STYLES.calm.match, radarSeen = false, anim = null, picked = -1;
+  var shape = $('radarShape'), radarDots = $('radarDots').children, radarLabels = $('radarLabels').children, spoke = $('radarSpoke');
+  var mBtns = document.querySelectorAll('#mlist .m');
+  // 雷达的半径从最内圈（两成）起算，偏低的数值才不会全部挤在中心看不清楚
+  function pt(i, v) {
+    var a = (-90 + i * 72) * Math.PI / 180, r = 70 * (v >= 1 ? 1 : 0.2 + 0.8 * v);
+    return [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
+  }
+  function drawRadar(vals) {
+    var pts = vals.map(function (v, i) { return pt(i, v); });
+    shape.setAttribute('points', pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+    pts.forEach(function (p, i) {
+      radarDots[i].setAttribute('cx', p[0].toFixed(1)); radarDots[i].setAttribute('cy', p[1].toFixed(1));
+      radarDots[i].setAttribute('r', i === picked ? 6 : 3.5);
+    });
+    mBtns.forEach(function (b, i) {
+      b.querySelector('.m-val').textContent = STYLES[current].d[i];
+      b.querySelector('.m-bar i').style.transform = 'scaleX(' + vals[i].toFixed(3) + ')';
+    });
+  }
+  function renderStyleText() {
+    var s = STYLES[current];
+    $('styleName').textContent = s.name;
+    $('styleMatch').textContent = Math.round(shownMatch) + '% of minutes';
+    $('radar').setAttribute('aria-label', 'Sample radar chart for the ' + s.name + ' style');
+  }
+  function morphTo(key) {
+    current = key;
+    var from = shown.slice(), to = STYLES[key].v, fromM = shownMatch, toM = STYLES[key].match;
+    var t0 = performance.now(), dur = reduce ? 1 : 700;
+    cancelAnimationFrame(anim);
+    (function step(now) {
+      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      shown = from.map(function (f, i) { return f + (to[i] - f) * e; });
+      shownMatch = fromM + (toM - fromM) * e;
+      drawRadar(shown);
+      renderStyleText();
+      if (k < 1) anim = requestAnimationFrame(step);
+    })(t0);
+  }
+  function pickAxis(i) {
+    picked = picked === i ? -1 : i;
+    mBtns.forEach(function (b, j) { b.setAttribute('aria-pressed', String(j === picked)); });
+    for (var j = 0; j < radarLabels.length; j++) radarLabels[j].classList.toggle('hi', j === picked);
+    if (picked >= 0) { var p = pt(picked, 1); spoke.setAttribute('x2', p[0].toFixed(1)); spoke.setAttribute('y2', p[1].toFixed(1)); spoke.setAttribute('opacity', '.7'); }
+    else spoke.setAttribute('opacity', '0');
+    drawRadar(shown);
+  }
+  mBtns.forEach(function (b, i) { b.addEventListener('click', function () { pickAxis(i); }); });
+  document.querySelectorAll('#chips button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#chips button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      morphTo(b.dataset.style);
+    });
+  });
+  drawRadar(shown); renderStyleText();   // 先画出完整的示意图，JS 没跑到下面也看得到
+  new IntersectionObserver(function (es, io) {
+    if (es[0].isIntersecting && !radarSeen) {
+      radarSeen = true; io.disconnect();
+      if (!reduce) { shown = [0, 0, 0, 0, 0]; shownMatch = 0; morphTo(current); }   // 第一次进入画面时从中心长出来
+    }
+  }, { threshold: .35 }).observe($('report'));
+
+  onScroll();
+})();
+</script>
+</body>
+</html>
