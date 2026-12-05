@@ -212,10 +212,12 @@ async function route(request, env, ctx) {
     const obj = await env.BUCKET.get(`reports/${uid}/latest.html`);
     if (!obj) return json({ error: 'Report not ready yet', code: 'not_found' }, 404);
     let html = await obj.text();
-    // 把报告里的 uid 替换成直观的 email（连旧版已生成的报告也立刻生效）
+    // 仅当旧版报告里还显示 uid（尚未写入 email）时，才把 uid 替换成直观的 email
     if (user.email && uid && uid !== user.email) {
       const safeEmail = user.email.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      html = html.split(uid).join(safeEmail).split(uid.toUpperCase()).join(safeEmail);
+      if (!html.toLowerCase().includes(safeEmail.toLowerCase())) {
+        html = html.split(uid).join(safeEmail).split(uid.toUpperCase()).join(safeEmail);
+      }
     }
     return new Response(html, {
       status: 200,
