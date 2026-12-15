@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>Kxi FYP Video Recorder BETA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <!-- 1. 邀请码 -->
+  <section id="s-login" class="screen" hidden>
+    <h1 data-text="loginTitle"></h1>
+    <p class="muted" data-text="loginHint"></p>
+    <input id="inviteInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+    <p id="loginErr" class="err"></p>
+    <button id="loginBtn" class="primary" type="button" data-text="next"></button>
+  </section>
+
+  <!-- 2. 同意确认（首页） -->
+  <section id="s-consent" class="screen" hidden>
+    <h1 data-text="consentTitle"></h1>
+    <p id="participantLabel" class="muted"></p>
+    <label class="check"><input id="consentChk" type="checkbox"><span data-text="consentLabel"></span></label>
+    <p class="muted" data-text="consentNote"></p>
+    <button id="consentBtn" class="primary" type="button" data-text="next" disabled></button>
+    <div id="pendingBox" class="notice" hidden>
+      <p id="pendingText"></p>
+      <button id="gotoUploadBtn" class="secondary" type="button" data-text="gotoUpload"></button>
+    </div>
+  </section>
+
+  <!-- 3. 架设检查 -->
+  <section id="s-setup" class="screen" hidden>
+    <div id="stage" class="stage">
+      <video id="preview" playsinline muted autoplay></video>
+      <!-- 人形引导线：9:16 直向画面，细虚线 -->
+      <svg class="guide" viewBox="0 0 90 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <!-- 头部椭圆放在画面正中央；下方弧线是肩膀的大概位置 -->
+        <ellipse class="guide-line" cx="45" cy="80" rx="17" ry="22"/>
+        <path class="guide-line" d="M8 142Q8 115 45 115Q82 115 82 142"/>
+      </svg>
+    </div>
+    <div class="panel">
+      <ul class="tips">
+        <li data-text="tip1"></li>
+        <li data-text="tip2"></li>
+        <li data-text="tip3"></li>
+        <li data-text="tip4"></li>
+      </ul>
+      <p id="camInfo" class="info"></p>
+      <p id="camWarn" class="warn" hidden></p>
+      <p id="wakeWarnSetup" class="warn" hidden data-text="wakeWarn"></p>
+      <pre id="debugBox" class="debug" hidden></pre>
+      <div class="row">
+        <button id="switchCamBtn" class="secondary" type="button" data-text="switchCam"></button>
+      </div>
+      <button id="startBtn" class="primary rec" type="button" data-text="start"></button>
+      <button id="setupBackBtn" class="link" type="button" data-text="back"></button>
+    </div>
+  </section>
+
+  <!-- 4. 录影中 -->
+  <section id="s-record" class="screen" hidden>
+    <video id="recPreview" playsinline muted autoplay></video>
+    <div id="hud" class="hud">
+      <span class="dot"></span><span id="recTime">00:00</span>
+      <button id="stopBtn" class="danger" type="button" data-text="stop"></button>
+    </div>
+    <p id="wakeWarnRec" class="warn floating" hidden data-text="wakeWarn"></p>
+    <div id="countdown" class="overlay" hidden>
+      <div id="cdNum" class="big"></div>
+      <p id="cdText"></p>
+    </div>
+    <div id="blackout" class="blackout" hidden>
+      <div class="blackhud"><span class="dot"></span><span id="blackTime">00:00</span></div>
+      <p class="hint" data-text="tapToShow"></p>
+    </div>
+  </section>
+
+  <!-- 5. 中断 -->
+  <section id="s-interrupted" class="screen" hidden>
+    <h1 data-text="interruptedTitle"></h1>
+    <p id="interruptedText"></p>
+    <button id="intUploadBtn" class="primary" type="button" data-text="gotoUpload"></button>
+    <button id="intNewBtn" class="secondary" type="button" data-text="newSegment"></button>
+  </section>
+
+  <!-- 6. 停止後 -->
+  <section id="s-done" class="screen" hidden>
+    <h1 data-text="doneTitle"></h1>
+    <p id="doneNote" class="notice" hidden></p>
+    <p id="doneInfo"></p>
+    <p id="doneShort" class="warn" hidden></p>
+    <button id="doneUploadBtn" class="primary" type="button" data-text="uploadNow"></button>
+    <button id="doneLaterBtn" class="secondary" type="button" data-text="uploadLater"></button>
+    <button id="doneDeleteBtn" class="link danger-text" type="button" data-text="deleteRec"></button>
+  </section>
+
+  <!-- 7. 上传 -->
+  <section id="s-upload" class="screen" hidden>
+    <h1 data-text="uploadTitle"></h1>
+    <p class="muted" data-text="wifiHint"></p>
+    <p id="cellWarn" class="warn" hidden data-text="cellular"></p>
+    <div id="uploadOk" class="ok" hidden>
+      <p data-text="uploaded"></p>
+    </div>
+    <div id="uploadList"></div>
+    <button id="uploadBackBtn" class="secondary" type="button" data-text="recordNext"></button>
+  </section>
+</main>
+
+<div id="landscape" class="landscape"><p data-text="landscape"></p></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
